@@ -139,25 +139,37 @@ def main():
         k_abl_c[ref_name] = kaist[tkey][ref_name]
         stats[f"kaist_{tkey}_ablations"] = compare_block(k_abl_c, ref_name, "per_specimen_by_seed", set())
 
-    # 4. Separate Friedman-Nemenyi on STRICTLY REAL PHYSICAL UNITS (PB 24 + KAIST 34 = 58 real physical units, ZERO synthetic!)
+    # 4. Separate Friedman-Nemenyi on STRICTLY REAL PHYSICAL BENCHMARKS:
+    #    (a) Primary object-independent N=29 (12 Paderborn bearings + 17 KAIST units, averaging each unit's two tasks)
+    #    (b) Run-independent sensitivity N=27 (collapsing the 3 KAIST Normal temporal blocks into 1 run)
+    #    (c) Task-level sensitivity N=58 (12 PB Speed + 12 PB Load + 17 KAIST 0->4 + 17 KAIST 4->0)
     deep_methods = [
         "TSE-Mamba (Source-only)", "DANN", "Deep CORAL", "CDAN", "JAN / JMMD", "DSAN / LMMD",
         "MCC", "SHOT", "BNM", "DALN", "CAT (fair)", "OSAA (fair)",
         "Kim et al. (2025)", "VibrMamba-UDA (MM)", "TSE-Mamba-UDA (Ours)",
     ]
-    real_rows = []
-    # 12 PB Cross-Speed + 12 PB Cross-Load
-    for tkey in ("cross_speed", "cross_load"):
-        bearings = sorted(next(iter(pb[tkey][ref_name]["per_bearing_by_seed"].values())).keys())
-        cols = [unit_means(pb[tkey][m]["per_bearing_by_seed"], bearings) for m in deep_methods]
-        real_rows.append(np.stack(cols, axis=1))  # (12, 15)
-    # 17 KAIST 0->4 + 17 KAIST 4->0
-    for tkey in ("load_0_to_4", "load_4_to_0"):
-        specs = sorted(next(iter(kaist[tkey][ref_name]["per_specimen_by_seed"].values())).keys())
-        cols = [unit_means(kaist[tkey][m]["per_specimen_by_seed"], specs) for m in deep_methods]
-        real_rows.append(np.stack(cols, axis=1))  # (17, 15)
-    real_mat = np.vstack(real_rows)  # (58, 15) strictly REAL physical units!
-    stats["friedman_real_physical_58"] = friedman_nemenyi(real_mat, deep_methods)
+    pb_bearings = sorted(next(iter(pb["cross_speed"][ref_name]["per_bearing_by_seed"].values())).keys())
+    pb_sp_mat = np.stack([unit_means(pb["cross_speed"][m]["per_bearing_by_seed"], pb_bearings) for m in deep_methods], axis=1)
+    pb_ld_mat = np.stack([unit_means(pb["cross_load"][m]["per_bearing_by_seed"], pb_bearings) for m in deep_methods], axis=1)
+    pb_obj_mat = 0.5 * (pb_sp_mat + pb_ld_mat)  # (12, 15)
+
+    ka_specs = sorted(next(iter(kaist["load_0_to_4"][ref_name]["per_specimen_by_seed"].values())).keys())
+    ka_04_mat = np.stack([unit_means(kaist["load_0_to_4"][m]["per_specimen_by_seed"], ka_specs) for m in deep_methods], axis=1)
+    ka_40_mat = np.stack([unit_means(kaist["load_4_to_0"][m]["per_specimen_by_seed"], ka_specs) for m in deep_methods], axis=1)
+    ka_obj_mat = 0.5 * (ka_04_mat + ka_40_mat)  # (17, 15)
+
+    real_obj_29 = np.vstack([pb_obj_mat, ka_obj_mat])  # (29, 15) primary object-independent matrix
+    stats["friedman_real_objects_29"] = friedman_nemenyi(real_obj_29, deep_methods)
+
+    # Collapse the three KAIST Normal temporal blocks (Normal_S0, Normal_S1, Normal_S2) into one run -> N=27
+    norm_idx = [i for i, s in enumerate(ka_specs) if s.startswith("Normal_")]
+    fault_idx = [i for i, s in enumerate(ka_specs) if not s.startswith("Normal_")]
+    ka_runs_15 = np.vstack([ka_obj_mat[norm_idx].mean(axis=0, keepdims=True), ka_obj_mat[fault_idx]])  # (15, 15)
+    real_runs_27 = np.vstack([pb_obj_mat, ka_runs_15])  # (27, 15)
+    stats["friedman_real_runs_27"] = friedman_nemenyi(real_runs_27, deep_methods)
+
+    real_mat_58 = np.vstack([pb_sp_mat, pb_ld_mat, ka_04_mat, ka_40_mat])  # (58, 15) task-level sensitivity
+    stats["friedman_real_physical_58"] = friedman_nemenyi(real_mat_58, deep_methods)
 
     # Also separate Friedman-Nemenyi strictly within Subzero v2 (N=20 strata)
     sub_strata = sorted(next(iter(sub["m10_to_m30"][ref_name]["per_stratum_by_seed"].values())).keys())
@@ -202,6 +214,7 @@ def main():
         }
     stats["summary_5task"] = summary_5task
 
+    OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     with OUT_PATH.open("w", encoding="utf-8") as f:
         json.dump(stats, f, indent=2)
 
@@ -209,7 +222,19 @@ def main():
     for m, d in sorted(summary_5task.items(), key=lambda x: -x[1]["Real_4Task_Mean"]):
         print(f"  {m:26s} | PB-Sp={d['PB_Speed']:5.2f} PB-Ld={d['PB_Load']:5.2f} | K04={d['KAIST_0to4']:5.2f} K40={d['KAIST_4to0']:5.2f} | Sub30={d['Subzero_m30']:5.2f} | Real4={d['Real_4Task_Mean']:5.2f}% | All5={d['All_5Task_Mean']:5.2f}%")
 
-    print("\n=== FRIEDMAN-NEMENYI ON 58 STRICTLY REAL PHYSICAL UNITS (PB 24 + KAIST 34) ===")
+    print("\n=== FRIEDMAN-NEMENYI ON N=29 OBJECT-INDEPENDENT REAL UNITS (PB 12 + KAIST 17) ===")
+    fn29 = stats["friedman_real_objects_29"]
+    print(f"  chi2={fn29['chi2']}, p={fn29['p_value']:.2e}, CD(0.05)={fn29['nemenyi_cd_0p05']}")
+    for m, r in fn29["avg_ranks"].items():
+        print(f"    {m:26s}: {r:.3f}")
+
+    print("\n=== FRIEDMAN-NEMENYI ON N=27 RUN-INDEPENDENT REAL UNITS (PB 12 + KAIST 15) ===")
+    fn27 = stats["friedman_real_runs_27"]
+    print(f"  chi2={fn27['chi2']}, p={fn27['p_value']:.2e}, CD(0.05)={fn27['nemenyi_cd_0p05']}")
+    for m, r in fn27["avg_ranks"].items():
+        print(f"    {m:26s}: {r:.3f}")
+
+    print("\n=== FRIEDMAN-NEMENYI ON N=58 TASK-LEVEL REAL UNITS (PB 24 + KAIST 34) ===")
     fn = stats["friedman_real_physical_58"]
     print(f"  chi2={fn['chi2']}, p={fn['p_value']:.2e}, CD(0.05)={fn['nemenyi_cd_0p05']}")
     for m, r in fn["avg_ranks"].items():

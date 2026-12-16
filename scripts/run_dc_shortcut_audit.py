@@ -65,7 +65,7 @@ def fit_predict_centroid(x_tr: np.ndarray, y_tr: np.ndarray, x_te: np.ndarray, n
 def eval_paderborn() -> dict:
     contract = json.loads((PADERBORN_DIR / "data_contract_before_cache.json").read_text(encoding="utf-8"))
     records = json.loads((PADERBORN_DIR / "record_manifest_evaluation_only.json").read_text(encoding="utf-8"))
-    signals = np.memmap(PADERBORN_DIR / "signals_51200_float32.dat", dtype="<f4", mode="r", shape=(719, 2, 196608))
+    signals = np.memmap(PADERBORN_DIR / "signals_51200_float32.dat", dtype="<f4", mode="r", shape=(len(records), 2, 196608))
     win_len = 16384
     wpr = 12
     rec_by_idx = {int(r["cache_index"]): r for r in records}
@@ -232,6 +232,7 @@ def main():
     kaist = eval_kaist()
     out = {"paderborn": pb, "kaist": kaist}
     out_path = REPO_ROOT / "results" / "dc_shortcut_audit.json"
+    out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(out, indent=2), encoding="utf-8")
 
     print("=== PADERBORN PER-BEARING VIBRATION DC MEAN (all 3 conditions) ===")
