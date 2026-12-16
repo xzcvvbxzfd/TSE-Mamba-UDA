@@ -1,0 +1,57 @@
+{
+  "model": {
+    "d_model": 64,
+    "dropout": 0.15,
+    "norm_mode": "window_zscore",
+    "fusion_mode": "concat",
+    "use_cosine_head": true,
+    "cosine_scale": 12.0,
+    "mod_drop_default": 0.0,
+    "mod_drop_stress": 0.10,
+    "mamba_n_heads": 4,
+    "mamba_d_state": 16,
+    "mamba_d_conv": 4,
+    "spectral_n_bands": 256,
+    "envelope_n_bands": 192
+  },
+  "jcap_align": {
+    "lambda_jm": 0.50,
+    "lambda_cap": 0.20,
+    "lambda_mcc": 0.10,
+    "lambda_bal": 0.04,
+    "ema_momentum": 0.85,
+    "proto_temperature": 1.5,
+    "proto_conf_threshold": 0.60,
+    "mcc_temperature": 2.0
+  },
+  "optimization": {
+    "optimizer": "AdamW",
+    "lr": 0.003,
+    "weight_decay": 0.0001,
+    "cosine_min_lr_ratio": 0.05,
+    "batch_size": 256,
+    "grad_clip_norm": 2.0,
+    "label_smoothing": 0.05,
+    "epochs_subzero": 18,
+    "warmup_subzero": 6,
+    "selection_start_subzero": 10,
+    "epochs_real": 24,
+    "warmup_real": 8,
+    "selection_start_real": 14
+  },
+  "seeds": {
+    "all_5": [2026, 3407, 4219, 7713, 9011],
+    "held_out_4_subzero": [3407, 4219, 7713, 9011],
+    "three_seed": [2026, 3407, 4219]
+  },
+  "splits": {
+    "paderborn_folds": [
+      ["K001", "KA04", "KI04"],
+      ["K002", "KA15", "KI14"],
+      ["K003", "KA16", "KI16"],
+      ["K004", "KA22", "KI18"]
+    ],
+    "kaist_folds": 3,
+    "subzero_folds": 5
+  }
+}
