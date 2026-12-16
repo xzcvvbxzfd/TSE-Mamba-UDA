@@ -2,7 +2,7 @@
 
 PyTorch implementation for **"Tri-domain multimodal domain adaptation for induction motor fault diagnosis under variable operating conditions and sensor drift"**.
 
-This repository contains the TSE-Mamba encoder, the JCAP-Align unsupervised domain adaptation objective, all 17 baseline comparators, benchmark evaluation scripts, real-data sensor drift and causal perturbation tests, the Paderborn DC-shortcut audit, statistical testing routines, and summary evaluation logs.
+This repository contains the TSE-Mamba encoder, the JCAP-Align unsupervised domain adaptation objective, all 17 baseline comparators, benchmark evaluation scripts, real-data sensor drift and causal perturbation tests, the Paderborn DC-shortcut audit, and statistical testing routines.
 
 Raw and cached signal datasets are not included in this repository (see [Datasets](#datasets)).
 
@@ -10,8 +10,6 @@ Raw and cached signal datasets are not included in this repository (see [Dataset
 
 ```text
 TSE-Mamba-UDA/
-├── configs/
-│   └── frozen_hyperparams.json      # Frozen model, loss, seed, and fold settings
 ├── src/
 │   ├── models.py                    # TSE-Mamba, Mamba-2 SSD, Log-FFT, 6-band Hilbert, comparators
 │   ├── losses.py                    # JMMD, LMMD, S-CORAL, EMA prototype bank, MCC, balance loss
@@ -20,21 +18,16 @@ TSE-Mamba-UDA/
 │   ├── metrics.py                   # Recording/window accuracy, macro-F1, Brier, ECE, seeding
 │   ├── signal_audit.py              # Kurtosis, crest factor, spectral cosine, and JSD metrics
 │   └── utils.py                     # Seed aggregation and JSON I/O helpers
-├── scripts/
-│   ├── prepare_kaist.py             # KAIST 2023 multimodal cache builder (25.6 kHz, 3-fold)
-│   ├── generate_subzero_v2.py       # Subzero v2 controlled thermal-stress generator (51.2 kHz)
-│   ├── run_paderborn.py             # 5-seed Paderborn Cross-Speed and Cross-Load benchmark
-│   ├── profile_efficiency.py        # GPU latency, neural/FFT FLOPs, and throughput profiler
-│   ├── run_kaist.py                 # 5-seed KAIST 2023 bidirectional cross-load benchmark
-│   ├── run_subzero.py               # Subzero v2 main, LOFO, 3x3 matrix, ablation, and ModDrop tests
-│   ├── run_real_drift_causal.py     # 5-seed real-data calibration-shift and causal branch perturbation
-│   ├── run_dc_shortcut_audit.py     # 1D DC-only vs. RMS-only shortcut check on Paderborn and KAIST
-│   └── compute_stats.py             # Friedman-Nemenyi, Holm-Wilcoxon, and bootstrap 95% CIs
-└── results/
-    ├── dc_shortcut_audit.json       # Paderborn and KAIST raw DC audit and 1D classifier results
-    ├── efficiency_profile.json      # RTX 4060 GPU profiling summary
-    ├── real_drift_and_causal.json   # 5-seed real-data drift and causal perturbation logs
-    └── stats_summary.json           # Unit-level statistical tests and bootstrap confidence intervals
+└── scripts/
+    ├── prepare_kaist.py             # KAIST 2023 multimodal cache builder (25.6 kHz, 3-fold)
+    ├── generate_subzero_v2.py       # Subzero v2 controlled thermal-stress generator (51.2 kHz)
+    ├── run_paderborn.py             # 5-seed Paderborn Cross-Speed and Cross-Load benchmark
+    ├── profile_efficiency.py        # GPU latency, neural/FFT FLOPs, and throughput profiler
+    ├── run_kaist.py                 # 5-seed KAIST 2023 bidirectional cross-load benchmark
+    ├── run_subzero.py               # Subzero v2 main, LOFO, 3x3 matrix, ablation, and ModDrop tests
+    ├── run_real_drift_causal.py     # 5-seed real-data calibration-shift and causal branch perturbation
+    ├── run_dc_shortcut_audit.py     # 1D DC-only vs. RMS-only shortcut check on Paderborn and KAIST
+    └── compute_stats.py             # Friedman-Nemenyi, Holm-Wilcoxon, and bootstrap 95% CIs
 ```
 
 ## Installation
@@ -67,7 +60,7 @@ No dataset files are distributed in this archive. Place prepared datasets under 
 
 ## Running Experiments
 
-All scripts load frozen hyperparameters (`configs/frozen_hyperparams.json`) and evaluate five fixed seeds (`2026`, `3407`, `4219`, `7713`, `9011`).
+All scripts use the paper's default hyperparameters and evaluate five fixed seeds (`2026`, `3407`, `4219`, `7713`, `9011`).
 
 ```bash
 # Real physical benchmarks
