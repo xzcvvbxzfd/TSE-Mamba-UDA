@@ -18,16 +18,17 @@ TSE-Mamba-UDA/
 │   ├── metrics.py                   # Recording/window accuracy, macro-F1, Brier, ECE, seeding
 │   ├── signal_audit.py              # Kurtosis, crest factor, spectral cosine, and JSD metrics
 │   └── utils.py                     # Seed aggregation and JSON I/O helpers
-└── scripts/
-    ├── prepare_kaist.py             # KAIST 2023 multimodal cache builder (25.6 kHz, 3-fold)
-    ├── generate_subzero_v2.py       # Subzero v2 controlled thermal-stress generator (51.2 kHz)
-    ├── run_paderborn.py             # 5-seed Paderborn Cross-Speed and Cross-Load benchmark
-    ├── profile_efficiency.py        # GPU latency, neural/FFT FLOPs, and throughput profiler
-    ├── run_kaist.py                 # 5-seed KAIST 2023 bidirectional cross-load benchmark
-    ├── run_subzero.py               # Subzero v2 main, LOFO, 3x3 matrix, ablation, and ModDrop tests
-    ├── run_real_drift_causal.py     # 5-seed real-data calibration-shift and causal branch perturbation
-    ├── run_dc_shortcut_audit.py     # 1D DC-only vs. RMS-only shortcut check on Paderborn and KAIST
-    └── compute_stats.py             # Friedman-Nemenyi, Holm-Wilcoxon, and bootstrap 95% CIs
+├── scripts/
+│   ├── prepare_paderborn.py         # Paderborn University cache builder (64->51.2 kHz, 4-fold)
+│   ├── prepare_kaist.py             # KAIST 2023 multimodal cache builder (25.6 kHz, 3-fold)
+│   ├── generate_subzero_v2.py       # Subzero v2 controlled thermal-stress generator (51.2 kHz)
+│   ├── run_paderborn.py             # 5-seed Paderborn Cross-Speed and Cross-Load benchmark
+│   ├── profile_efficiency.py        # GPU latency, neural/FFT FLOPs, and throughput profiler
+│   ├── run_kaist.py                 # 5-seed KAIST 2023 bidirectional cross-load benchmark
+│   ├── run_subzero.py               # Subzero v2 main, LOFO, 3x3 matrix, ablation, and ModDrop tests
+│   ├── run_real_drift_causal.py     # 5-seed real-data calibration-shift and causal branch perturbation
+│   ├── run_dc_shortcut_audit.py     # 1D DC-only vs. RMS-only shortcut check on Paderborn and KAIST
+│   └── compute_stats.py             # Friedman-Nemenyi, Holm-Wilcoxon, and bootstrap 95% CIs
 ```
 
 ## Installation
@@ -43,7 +44,11 @@ pip install -r requirements.txt
 No dataset files are distributed in this archive. Place prepared datasets under `data/` (or set the `TSE_MAMBA_DATA_ROOT` environment variable):
 
 1. **Paderborn University Bearing Dataset** (Lessmeier et al., PHME 2016)
-   Download the 12 real run-to-failure bearings (`K001`–`K004`, `KA04`, `KA15`, `KA16`, `KA22`, `KI04`, `KI14`, `KI16`, `KI18`) under `N15_M07_F10`, `N09_M07_F10`, and `N15_M01_F10` from the Paderborn University KAt data center. Place the resampled 51.2 kHz cache under `data/paderborn_prepared/`.
+   Download the 12 real run-to-failure bearings (`K001`–`K004`, `KA04`, `KA15`, `KA16`, `KA22`, `KI04`, `KI14`, `KI16`, `KI18`) under `N15_M07_F10`, `N09_M07_F10`, and `N15_M01_F10` from the Paderborn University KAt data center, unpack the raw `.mat` files under `data/raw_paderborn/`, and run:
+   ```bash
+   python scripts/prepare_paderborn.py
+   ```
+   This builds `data/paderborn_prepared/` (polyphase-resampled to 51.2 kHz, 0.32 s windows, 4-fold bearing-disjoint splits).
 
 2. **KAIST 2023 Multimodal Rotating Machinery Dataset** (Jung et al., *Data in Brief*, 2023)
    Download all 45 paired `.mat` vibration and `.tdms` current files from the official KAIST repository, unpack to `data/raw_kaist/`, and run:
