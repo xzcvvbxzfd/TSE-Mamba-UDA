@@ -50,9 +50,13 @@ def load_paderborn_records(data_dir: Path = PADERBORN_DIR) -> list[dict]:
         return json.load(f)
 
 
-def load_paderborn_signals(data_dir: Path = PADERBORN_DIR, n_records: int = 719) -> np.ndarray:
+def load_paderborn_signals(data_dir: Path = PADERBORN_DIR, n_records: int | None = None) -> np.ndarray:
+    sig_path = data_dir / "signals_51200_float32.dat"
+    rec_bytes = 2 * 196608 * 4
+    if n_records is None:
+        n_records = sig_path.stat().st_size // rec_bytes
     return np.memmap(
-        data_dir / "signals_51200_float32.dat",
+        sig_path,
         dtype="<f4",
         mode="r",
         shape=(n_records, 2, 196608),
